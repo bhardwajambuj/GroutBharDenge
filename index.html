@@ -463,4 +463,1967 @@
 
         // Wet squishy scoop sound when dipping into the bowl
         playScoop() {
-          if (this
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            // Squishy sine pitch bend
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + 0.09);
+            osc.frequency.exponentialRampToValueAtTime(190, now + 0.18);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.21);
+
+            // Wet noise puff
+            if (this.noiseBuffer) {
+              const noise = this.ctx.createBufferSource();
+              noise.buffer = this.noiseBuffer;
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'bandpass';
+              filter.frequency.setValueAtTime(480, now);
+              filter.Q.setValueAtTime(2.5, now);
+
+              const nGain = this.ctx.createGain();
+              nGain.gain.setValueAtTime(0.001, now);
+              nGain.gain.linearRampToValueAtTime(0.12, now + 0.03);
+              nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+              noise.connect(filter);
+              filter.connect(nGain);
+              nGain.connect(this.ctx.destination);
+              noise.start(now);
+              noise.stop(now + 0.17);
+            }
+          } catch (e) {}
+        }
+
+        // Soft creamy scraping sound while spreading grout
+        playSpread() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          if (now - this.lastSpreadTime < 0.065) return;
+          this.lastSpreadTime = now;
+
+          try {
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(850 + Math.random() * 350, now);
+            filter.Q.setValueAtTime(1.8, now);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.075, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now, Math.random() * 0.5, 0.09);
+          } catch (e) {}
+        }
+
+        // Dry scrape cue when trowel is empty
+        playDryScrape() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (now - this.lastDryTime < 0.25) return;
+          this.lastDryTime = now;
+
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(130, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } catch (e) {}
+        }
+
+        // Squeaky wet sponge wipe sound
+        playSponge(cleanedSomething) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          if (now - this.lastSpongeTime < 0.085) return;
+          this.lastSpongeTime = now;
+
+          try {
+            // Soft wet rub
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(1600, now);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now, Math.random() * 0.4, 0.1);
+
+            // Squeak + sparkle ping if actual haze was removed
+            if (cleanedSomething) {
+              const osc = this.ctx.createOscillator();
+              const oGain = this.ctx.createGain();
+              osc.type = 'sine';
+              const baseF = 1100 + Math.random() * 600;
+              osc.frequency.setValueAtTime(baseF, now);
+              osc.frequency.exponentialRampToValueAtTime(baseF * 1.35, now + 0.07);
+
+              oGain.gain.setValueAtTime(0.001, now);
+              oGain.gain.linearRampToValueAtTime(0.05, now + 0.015);
+              oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+              osc.connect(oGain);
+              oGain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.09);
+            }
+          } catch (e) {}
+        }
+
+        // Crisp pop when selecting color or tool
+        playPop() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.07);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } catch (e) {}
+        }
+
+        // Cheerful level completion chime
+        playComplete() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+            notes.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              const t = now + idx * 0.085;
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.37);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =========================================================================
+       * 3. GAME STATE & OFFSCREEN LAYERS
+       * ========================================================================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Offscreen canvas for pre-rendered static wall & tiles (60fps optimization)
+      const wallCanvas = document.createElement('canvas');
+      wallCanvas.width = WORLD_W;
+      wallCanvas.height = WORLD_H;
+      const wallCtx = wallCanvas.getContext('2d');
+
+      // Offscreen canvas for excess grout smears/haze on tile faces
+      const smearCanvas = document.createElement('canvas');
+      smearCanvas.width = WORLD_W;
+      smearCanvas.height = WORLD_H;
+      const smearCtx = smearCanvas.getContext('2d');
+
+      // Lightweight grid to track tile cleanliness accurately without getImageData stalls
+      const SMEAR_COLS = 64;
+      const SMEAR_ROWS = 40;
+      let smearGrid = new Float32Array(SMEAR_COLS * SMEAR_ROWS);
+
+      const state = {
+        sceneIndex: 0,
+        completedScenes: {}, // sceneId -> stars (2 or 3)
+        tool: 'trowel', // 'trowel' | 'sponge'
+        color: GROUT_COLORS[0],
+        trowelLoad: 0, // 0 to 100
+        hasScoopedOnce: false,
+
+        // Pointer tracking in virtual coordinates (0..800, 0..600)
+        pointer: {
+          x: WORLD_W / 2,
+          y: WORLD_H / 2,
+          prevX: WORLD_W / 2,
+          prevY: WORLD_H / 2,
+          down: false,
+          inside: false,
+          angle: -0.35
+        },
+
+        // Scene geometry
+        gapNodes: [], // { x, y, r, fill, color, dark, light, tag, seed }
+        fgProps: null, // Optional foreground drawing callback (e.g., pipe rim / switchboard)
+        particles: [], // Crumbs, splashes, sparkles, confetti
+        bowlRipples: [], // Animated scoop ripples in the bowl
+        floatingCues: [], // Short floating texts like "+Scoop!" or "Empty!"
+
+        // Metrics
+        fillPct: 0,
+        cleanPct: 100,
+        readyAnnounced: false,
+        levelCompleted: false,
+
+        // Banter throttle
+        lastBanterTime: 0,
+        lastSpecialBanterTime: 0,
+        time: 0
+      };
+
+      /* =========================================================================
+       * 4. DOM REFERENCES & UI HELPERS
+       * ========================================================================= */
+      const ui = {
+        banterText: document.getElementById('banterText'),
+        sceneSelector: document.getElementById('sceneSelector'),
+        colorPalette: document.getElementById('colorPalette'),
+        selectedColorName: document.getElementById('selectedColorName'),
+        fillPctText: document.getElementById('fillPctText'),
+        fillProgressBar: document.getElementById('fillProgressBar'),
+        cleanPctText: document.getElementById('cleanPctText'),
+        cleanProgressBar: document.getElementById('cleanProgressBar'),
+        btnFinishJob: document.getElementById('btnFinishJob'),
+        toolTrowel: document.getElementById('toolTrowel'),
+        toolSponge: document.getElementById('toolSponge'),
+        trowelLoadBadge: document.getElementById('trowelLoadBadge'),
+        btnSound: document.getElementById('btnSound'),
+        soundIcon: document.getElementById('soundIcon'),
+        btnReset: document.getElementById('btnReset'),
+        tutorialHint: document.getElementById('tutorialHint'),
+        completeModal: document.getElementById('completeModal'),
+        modalStars: document.getElementById('modalStars'),
+        modalQuote: document.getElementById('modalQuote'),
+        modalFillStat: document.getElementById('modalFillStat'),
+        modalCleanStat: document.getElementById('modalCleanStat'),
+        btnModalReplay: document.getElementById('btnModalReplay'),
+        btnModalNext: document.getElementById('btnModalNext')
+      };
+
+      function showBanter(message, force = false) {
+        const now = performance.now();
+        if (!force && now - state.lastBanterTime < 2200) return;
+        state.lastBanterTime = now;
+        ui.banterText.textContent = `"${message}"`;
+        ui.banterText.classList.remove('banter-pop');
+        void ui.banterText.offsetWidth; // trigger reflow for animation
+        ui.banterText.classList.add('banter-pop');
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function addFloatingCue(x, y, text, color = '#ffffff') {
+        state.floatingCues.push({
+          x,
+          y,
+          text,
+          color,
+          life: 1.0,
+          vy: -0.7
+        });
+      }
+
+      /* =========================================================================
+       * 5. SCENE BUILDERS (4 DISTINCT LEVELS)
+       * ========================================================================= */
+
+      // Utility: Add discretized gap nodes along a line segment
+      function addGapLine(x1, y1, x2, y2, width, tag = 'normal') {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dist = Math.hypot(dx, dy);
+        const step = Math.max(4.5, width * 0.42);
+        const steps = Math.max(1, Math.ceil(dist / step));
+        const r = width * 0.5;
+
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const nx = x1 + dx * t;
+          const ny = y1 + dy * t;
+
+          // Avoid duplicate overlapping nodes at grid intersections
+          let tooClose = false;
+          for (let j = state.gapNodes.length - 1; j >= Math.max(0, state.gapNodes.length - 40); j--) {
+            const other = state.gapNodes[j];
+            if (Math.hypot(other.x - nx, other.y - ny) < step * 0.55) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (!tooClose) {
+            state.gapNodes.push({
+              x: nx,
+              y: ny,
+              r,
+              fill: 0,
+              color: null,
+              dark: null,
+              light: null,
+              tag,
+              seed: Math.random() * 100
+            });
+          }
+        }
+      }
+
+      // Utility: Draw recessed dark gap channel on static wallCanvas
+      function drawEmptyGapChannel(c, x1, y1, x2, y2, width, bg = '#272b33') {
+        c.save();
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.strokeStyle = bg;
+        c.lineWidth = width;
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2, y2);
+        c.stroke();
+
+        // Subtle inner shadow depth line
+        c.strokeStyle = 'rgba(0,0,0,0.45)';
+        c.lineWidth = width * 0.55;
+        c.beginPath();
+        c.moveTo(x1, y1 + 1);
+        c.lineTo(x2, y2 + 1);
+        c.stroke();
+        c.restore();
+      }
+
+      // Utility: Draw a glossy bevelled tile
+      function drawGlossyTile(c, x, y, w, h, baseColor, highlightColor, bevelRadius = 4) {
+        c.save();
+        // Rounded rect path
+        c.beginPath();
+        c.roundRect(x, y, w, h, bevelRadius);
+        c.clip();
+
+        // Base gradient
+        const grad = c.createLinearGradient(x, y, x + w, y + h);
+        grad.addColorStop(0, highlightColor);
+        grad.addColorStop(0.55, baseColor);
+        grad.addColorStop(1, baseColor);
+        c.fillStyle = grad;
+        c.fillRect(x, y, w, h);
+
+        // Diagonal glossy ceramic sheen
+        c.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        c.beginPath();
+        c.moveTo(x - w * 0.1, y + h * 0.35);
+        c.lineTo(x + w * 0.45, y - h * 0.1);
+        c.lineTo(x + w * 0.72, y - h * 0.1);
+        c.lineTo(x - w * 0.1, y + h * 0.62);
+        c.closePath();
+        c.fill();
+
+        // Top-left bevel highlight
+        c.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(x + 1, y + h - 1);
+        c.lineTo(x + 1, y + 1);
+        c.lineTo(x + w - 1, y + 1);
+        c.stroke();
+
+        // Bottom-right bevel shadow
+        c.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(x + w - 1, y + 1);
+        c.lineTo(x + w - 1, y + h - 1);
+        c.lineTo(x + 1, y + h - 1);
+        c.stroke();
+
+        c.restore();
+      }
+
+      // Build Scene 1: Bathroom Classic
+      function buildBathroomScene() {
+        const c = wallCtx;
+        // Dark mortar backing
+        c.fillStyle = '#2a313b';
+        c.fillRect(WALL.x, WALL.y, WALL.w, WALL.h);
+
+        const cols = 5;
+        const rows = 3;
+        const gap = 14;
+        const tileW = (WALL.w - gap * (cols + 1)) / cols;
+        const tileH = (WALL.h - gap * (rows + 1)) / rows;
+
+        // Draw tiles
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const tx = WALL.x + gap + col * (tileW + gap);
+            const ty = WALL.y + gap + r * (tileH + gap);
+            const isBlueAccent = (r + col) % 2 === 1;
+            const base = isBlueAccent ? '#cbe7f7' : '#eef5f9';
+            const light = isBlueAccent ? '#e6f5fd' : '#ffffff';
+            drawGlossyTile(c, tx, ty, tileW, tileH, base, light, 6);
+          }
+        }
+
+        // Inner vertical grout lines
+        for (let col = 1; col < cols; col++) {
+          const gx = WALL.x + gap * 0.5 + col * (tileW + gap);
+          drawEmptyGapChannel(c, gx, WALL.y + gap, gx, WALL.y + WALL.h - gap, gap, '#262d36');
+          addGapLine(gx, WALL.y + gap, gx, WALL.y + WALL.h - gap, gap);
+        }
+
+        // Inner horizontal grout lines
+        for (let r = 1; r < rows; r++) {
+          const gy = WALL.y + gap * 0.5 + r * (tileH + gap);
+          drawEmptyGapChannel(c, WALL.x + gap, gy, WALL.x + WALL.w - gap, gy, gap, '#262d36');
+          addGapLine(WALL.x + gap, gy, WALL.x + WALL.w - gap, gy, gap);
+        }
+
+        state.fgProps = null;
+      }
+
+      // Build Scene 2: Kitchen Backsplash (Staggered Subway Bricks)
+      function buildKitchenScene() {
+        const c = wallCtx;
+        c.fillStyle = '#332924';
+        c.fillRect(WALL.x, WALL.y, WALL.w, WALL.h);
+
+        const rows = 4;
+        const cols = 5;
+        const gap = 11;
+        const tileH = (WALL.h - gap * (rows + 1)) / rows;
+        const tileW = (WALL.w - gap * (cols + 1)) / cols;
+
+        const palette = [
+          { b: '#e7d8c5', l: '#f7efe5' }, // Warm cream
+          { b: '#d78a6a', l: '#e8aa8f' }, // Soft terracotta
+          { b: '#d6c3a9', l: '#ede1d1' }, // Sand beige
+          { b: '#b8c4b1', l: '#d4dfd0' }  // Sage accent
+        ];
+
+        c.save();
+        c.beginPath();
+        c.rect(WALL.x + gap, WALL.y + gap, WALL.w - gap * 2, WALL.h - gap * 2);
+        c.clip();
+
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2 === 1) ? -tileW * 0.5 - gap * 0.5 : 0;
+          const ty = WALL.y + gap + r * (tileH + gap);
+          const extraCols = (r % 2 === 1) ? cols + 1 : cols;
+
+          for (let col = 0; col < extraCols; col++) {
+            const tx = WALL.x + gap + offset + col * (tileW + gap);
+            const p = palette[(r * 3 + col) % palette.length];
+            drawGlossyTile(c, tx, ty, tileW, tileH, p.b, p.l, 4);
+
+            // Vertical gap to the right of this brick (if inside wall)
+            const gx = tx + tileW + gap * 0.5;
+            if (gx > WALL.x + gap + 10 && gx < WALL.x + WALL.w - gap - 10) {
+              drawEmptyGapChannel(c, gx, ty, gx, ty + tileH, gap, '#2a211d');
+              addGapLine(gx, ty, gx, ty + tileH, gap);
+            }
+          }
+        }
+        c.restore();
+
+        // Horizontal grout lines between rows
+        for (let r = 1; r < rows; r++) {
+          const gy = WALL.y + gap * 0.5 + r * (tileH + gap);
+          drawEmptyGapChannel(c, WALL.x + gap, gy, WALL.x + WALL.w - gap, gy, gap, '#2a211d');
+          addGapLine(WALL.x + gap, gy, WALL.x + WALL.w - gap, gy, gap);
+        }
+
+        state.fgProps = null;
+      }
+
+      // Build Scene 3: Living Room Marble + Huge Diagonal Crack
+      function buildMarbleScene() {
+        const c = wallCtx;
+        c.fillStyle = '#2d2a26';
+        c.fillRect(WALL.x, WALL.y, WALL.w, WALL.h);
+
+        const cols = 3;
+        const rows = 2;
+        const gap = 14;
+        const tileW = (WALL.w - gap * (cols + 1)) / cols;
+        const tileH = (WALL.h - gap * (rows + 1)) / rows;
+
+        // Draw luxurious cream marble slabs with organic gold/grey veins
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const tx = WALL.x + gap + col * (tileW + gap);
+            const ty = WALL.y + gap + r * (tileH + gap);
+            drawGlossyTile(c, tx, ty, tileW, tileH, '#efe8dc', '#fbf8f2', 3);
+
+            // Draw marble veins clipped inside slab
+            c.save();
+            c.beginPath();
+            c.roundRect(tx, ty, tileW, tileH, 3);
+            c.clip();
+
+            const seed = (r * 7 + col * 13 + 3);
+            for (let v = 0; v < 4; v++) {
+              c.beginPath();
+              const sx = tx + ((seed * 37 + v * 61) % tileW);
+              const sy = ty;
+              c.moveTo(sx, sy);
+              c.bezierCurveTo(
+                tx + ((seed * 19 + v * 83) % tileW),
+                ty + tileH * 0.35,
+                tx + ((seed * 53 + v * 29) % tileW),
+                ty + tileH * 0.7,
+                tx + ((seed * 41 + v * 47) % tileW),
+                ty + tileH
+              );
+              c.strokeStyle = v % 2 === 0 ? 'rgba(180, 165, 145, 0.35)' : 'rgba(205, 174, 110, 0.25)';
+              c.lineWidth = 1.5 + (v % 3);
+              c.stroke();
+            }
+            c.restore();
+          }
+        }
+
+        // Standard slab gaps
+        for (let col = 1; col < cols; col++) {
+          const gx = WALL.x + gap * 0.5 + col * (tileW + gap);
+          drawEmptyGapChannel(c, gx, WALL.y + gap, gx, WALL.y + WALL.h - gap, gap, '#26231f');
+          addGapLine(gx, WALL.y + gap, gx, WALL.y + WALL.h - gap, gap);
+        }
+        const midY = WALL.y + gap * 0.5 + (tileH + gap);
+        drawEmptyGapChannel(c, WALL.x + gap, midY, WALL.x + WALL.w - gap, midY, gap, '#26231f');
+        addGapLine(WALL.x + gap, midY, WALL.x + WALL.w - gap, midY, gap);
+
+        // THE FAMOUS BIG JAGGED DIAGONAL CRACK across the marble slabs!
+        const crackPts = [
+          { x: WALL.x + 115, y: WALL.y + 42 },
+          { x: WALL.x + 195, y: WALL.y + 112 },
+          { x: WALL.x + 255, y: WALL.y + 148 },
+          { x: WALL.x + 345, y: WALL.y + 225 },
+          { x: WALL.x + 410, y: WALL.y + 265 },
+          { x: WALL.x + 510, y: WALL.y + 335 },
+          { x: WALL.x + 620, y: WALL.y + 388 }
+        ];
+
+        // Draw jagged dark crack with chipped marble edge
+        c.save();
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.strokeStyle = 'rgba(255,255,255,0.75)';
+        c.lineWidth = 22;
+        c.beginPath();
+        crackPts.forEach((p, idx) => (idx === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+        c.stroke();
+
+        c.strokeStyle = '#1f1c18';
+        c.lineWidth = 17;
+        c.beginPath();
+        crackPts.forEach((p, idx) => (idx === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+        c.stroke();
+        c.restore();
+
+        for (let i = 0; i < crackPts.length - 1; i++) {
+          addGapLine(crackPts[i].x, crackPts[i].y, crackPts[i + 1].x, crackPts[i + 1].y, 18, 'crack');
+        }
+
+        state.fgProps = null;
+      }
+
+      // Build Scene 4: Contractor Special (Meme Level!)
+      function buildContractorScene() {
+        const c = wallCtx;
+        c.fillStyle = '#332d29';
+        c.fillRect(WALL.x, WALL.y, WALL.w, WALL.h);
+
+        const cols = 4;
+        const rows = 3;
+        const gap = 13;
+        const tileW = (WALL.w - gap * (cols + 1)) / cols;
+        const tileH = (WALL.h - gap * (rows + 1)) / rows;
+
+        // Draw vintage Indian mint/cream bathroom/kitchen wall tiles
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const tx = WALL.x + gap + col * (tileW + gap);
+            const ty = WALL.y + gap + r * (tileH + gap);
+            const isAlt = (r + col) % 2 === 0;
+            drawGlossyTile(c, tx, ty, tileW, tileH, isAlt ? '#d7e5dc' : '#e6e2d3', isAlt ? '#eef7f1' : '#f7f4ea', 5);
+          }
+        }
+
+        // Standard grid lines (just 2 vertical & 2 horizontal to keep focus on the meme gaps)
+        for (let col = 1; col < cols; col++) {
+          const gx = WALL.x + gap * 0.5 + col * (tileW + gap);
+          drawEmptyGapChannel(c, gx, WALL.y + gap, gx, WALL.y + WALL.h - gap, gap, '#292421');
+          addGapLine(gx, WALL.y + gap, gx, WALL.y + WALL.h - gap, gap);
+        }
+        for (let r = 1; r < rows; r++) {
+          const gy = WALL.y + gap * 0.5 + r * (tileH + gap);
+          drawEmptyGapChannel(c, WALL.x + gap, gy, WALL.x + WALL.w - gap, gy, gap, '#292421');
+          addGapLine(WALL.x + gap, gy, WALL.x + WALL.w - gap, gy, gap);
+        }
+
+        // MEME ELEMENT 1: Broken Missing Tile Corner (Bottom-Left) exposing raw brick/cement
+        const bx = WALL.x + 28;
+        const by = WALL.y + WALL.h - 122;
+        c.save();
+        c.beginPath();
+        c.moveTo(bx, by + 102);
+        c.lineTo(bx, by + 12);
+        c.lineTo(bx + 42, by + 35);
+        c.lineTo(bx + 78, by + 22);
+        c.lineTo(bx + 112, by + 68);
+        c.lineTo(bx + 125, by + 102);
+        c.closePath();
+        c.fillStyle = '#5c3324'; // raw red brick hole
+        c.fill();
+        c.lineWidth = 4;
+        c.strokeStyle = '#231814';
+        c.stroke();
+        c.restore();
+
+        // Pack the broken hole with chunky gap nodes!
+        addGapLine(bx + 18, by + 38, bx + 102, by + 84, 26, 'chaos');
+        addGapLine(bx + 20, by + 82, bx + 98, by + 82, 26, 'chaos');
+        addGapLine(bx + 54, by + 44, bx + 54, by + 88, 24, 'chaos');
+
+        // MEME ELEMENT 2: Crooked Electrical Switchboard (Center-Left) with huge uneven gap!
+        const swCx = WALL.x + 275;
+        const swCy = WALL.y + 185;
+        const swW = 148;
+        const swH = 92;
+        const swAngle = -0.14; // Hilariously crooked!
+
+        // Huge dark cutout gap behind the crooked switchboard
+        c.save();
+        c.translate(swCx, swCy);
+        c.rotate(swAngle);
+        c.fillStyle = '#18191d';
+        c.beginPath();
+        c.roundRect(-swW / 2 - 14, -swH / 2 - 14, swW + 28, swH + 28, 10);
+        c.fill();
+        c.restore();
+
+        // Compute rotated perimeter corners for the huge gap around the switchboard
+        const cosA = Math.cos(swAngle);
+        const sinA = Math.sin(swAngle);
+        function rotPt(lx, ly) {
+          return {
+            x: swCx + lx * cosA - ly * sinA,
+            y: swCy + lx * sinA + ly * cosA
+          };
+        }
+        const pTL = rotPt(-swW / 2 - 7, -swH / 2 - 7);
+        const pTR = rotPt(swW / 2 + 7, -swH / 2 - 7);
+        const pBR = rotPt(swW / 2 + 7, swH / 2 + 7);
+        const pBL = rotPt(-swW / 2 - 7, swH / 2 + 7);
+
+        addGapLine(pTL.x, pTL.y, pTR.x, pTR.y, 20, 'chaos');
+        addGapLine(pTR.x, pTR.y, pBR.x, pBR.y, 20, 'chaos');
+        addGapLine(pBR.x, pBR.y, pBL.x, pBL.y, 20, 'chaos');
+        addGapLine(pBL.x, pBL.y, pTL.x, pTL.y, 20, 'chaos');
+
+        // MEME ELEMENT 3: PVC Pipe sticking out on the Right with wide circular gap
+        const pipeX = WALL.x + 615;
+        const pipeY = WALL.y + 215;
+        const pipeR = 46;
+        c.save();
+        c.beginPath();
+        c.arc(pipeX, pipeY, pipeR + 18, 0, Math.PI * 2);
+        c.fillStyle = '#1b1d22';
+        c.fill();
+        c.restore();
+
+        // Add circular ring of gap nodes around the PVC pipe
+        const ringSteps = 22;
+        for (let i = 0; i < ringSteps; i++) {
+          const ang = (i / ringSteps) * Math.PI * 2;
+          state.gapNodes.push({
+            x: pipeX + Math.cos(ang) * (pipeR + 9),
+            y: pipeY + Math.sin(ang) * (pipeR + 9),
+            r: 11,
+            fill: 0,
+            color: null,
+            dark: null,
+            light: null,
+            tag: 'chaos',
+            seed: Math.random() * 100
+          });
+        }
+
+        // Foreground props drawn ON TOP of grout so the switchboard & pipe sit cleanly above the packed gap!
+        state.fgProps = function drawContractorForeground(targetCtx) {
+          // 1. Crooked Switchboard Plate
+          targetCtx.save();
+          targetCtx.translate(swCx, swCy);
+          targetCtx.rotate(swAngle);
+
+          // Plate shadow
+          targetCtx.fillStyle = 'rgba(0,0,0,0.28)';
+          targetCtx.beginPath();
+          targetCtx.roundRect(-swW / 2 + 3, -swH / 2 + 4, swW, swH, 8);
+          targetCtx.fill();
+
+          // White modular plastic plate
+          const plateGrad = targetCtx.createLinearGradient(0, -swH / 2, 0, swH / 2);
+          plateGrad.addColorStop(0, '#ffffff');
+          plateGrad.addColorStop(1, '#e2e5ea');
+          targetCtx.fillStyle = plateGrad;
+          targetCtx.strokeStyle = '#94a3b8';
+          targetCtx.lineWidth = 2;
+          targetCtx.beginPath();
+          targetCtx.roundRect(-swW / 2, -swH / 2, swW, swH, 8);
+          targetCtx.fill();
+          targetCtx.stroke();
+
+          // 3 Switches + 1 Red Power Switch
+          for (let s = 0; s < 3; s++) {
+            const sx = -swW / 2 + 18 + s * 24;
+            targetCtx.fillStyle = s === 0 ? '#ef4444' : '#f8fafc';
+            targetCtx.strokeStyle = '#94a3b8';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.beginPath();
+            targetCtx.roundRect(sx, -18, 16, 36, 3);
+            targetCtx.fill();
+            targetCtx.stroke();
+            // Switch rocker line
+            targetCtx.fillStyle = 'rgba(0,0,0,0.12)';
+            targetCtx.fillRect(sx + 2, 0, 12, 14);
+          }
+
+          // 3-pin Indian Socket on right side of switchboard
+          const sockX = swW / 2 - 36;
+          targetCtx.fillStyle = '#334155';
+          targetCtx.beginPath();
+          targetCtx.arc(sockX, -14, 5, 0, Math.PI * 2); // Top earth pin
+          targetCtx.arc(sockX - 11, 8, 4, 0, Math.PI * 2); // Left pin
+          targetCtx.arc(sockX + 11, 8, 4, 0, Math.PI * 2); // Right pin
+          targetCtx.fill();
+
+          // Tiny screws
+          targetCtx.fillStyle = '#64748b';
+          targetCtx.beginPath();
+          targetCtx.arc(-swW / 2 + 8, 0, 2.5, 0, Math.PI * 2);
+          targetCtx.arc(swW / 2 - 8, 0, 2.5, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+
+          // 2. PVC Water Pipe
+          targetCtx.save();
+          // Outer pipe rim
+          const pipeGrad = targetCtx.createRadialGradient(pipeX - 12, pipeY - 12, 6, pipeX, pipeY, pipeR);
+          pipeGrad.addColorStop(0, '#e2e8f0');
+          pipeGrad.addColorStop(0.7, '#94a3b8');
+          pipeGrad.addColorStop(1, '#475569');
+          targetCtx.fillStyle = pipeGrad;
+          targetCtx.beginPath();
+          targetCtx.arc(pipeX, pipeY, pipeR, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.lineWidth = 2.5;
+          targetCtx.strokeStyle = '#334155';
+          targetCtx.stroke();
+
+          // Dark hollow inside pipe
+          targetCtx.fillStyle = '#1e293b';
+          targetCtx.beginPath();
+          targetCtx.arc(pipeX, pipeY, pipeR * 0.68, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          targetCtx.fillStyle = '#0f172a';
+          targetCtx.beginPath();
+          targetCtx.arc(pipeX + 3, pipeY + 3, pipeR * 0.52, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        };
+      }
+
+      /* =========================================================================
+       * 6. LOAD SCENE & RESET
+       * ========================================================================= */
+      function loadScene(index) {
+        state.sceneIndex = index;
+        state.gapNodes = [];
+        state.particles = [];
+        state.bowlRipples = [];
+        state.floatingCues = [];
+        state.trowelLoad = 0;
+        state.fillPct = 0;
+        state.cleanPct = 100;
+        state.readyAnnounced = false;
+        state.levelCompleted = false;
+
+        // Clear offscreen canvases & smear tracking grid
+        wallCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        smearCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+        smearGrid.fill(0);
+
+        // Draw subtle wall wooden border frame on wallCanvas
+        wallCtx.fillStyle = '#1e242c';
+        wallCtx.fillRect(0, 0, WORLD_W, WALL.y + WALL.h + 14);
+
+        const scene = SCENES[index];
+        if (scene.id === 'bathroom') buildBathroomScene();
+        else if (scene.id === 'kitchen') buildKitchenScene();
+        else if (scene.id === 'marble') buildMarbleScene();
+        else if (scene.id === 'contractor') buildContractorScene();
+
+        // Outer frame border around tile wall
+        wallCtx.strokeStyle = '#475569';
+        wallCtx.lineWidth = 4;
+        wallCtx.strokeRect(WALL.x - 2, WALL.y - 2, WALL.w + 4, WALL.h + 4);
+
+        // Reset UI
+        setTool('trowel', false);
+        updateHUD();
+        renderSceneTabs();
+        hideCompleteModal();
+        showBanter(scene.introBanter, true);
+      }
+
+      /* =========================================================================
+       * 7. CORE GAMEPLAY MECHANICS (SCOOP, SPREAD, SMEAR, WIPE)
+       * ========================================================================= */
+
+      function isInsideBowl(x, y) {
+        const dx = (x - BOWL.cx) / (BOWL.rx * 1.05);
+        const dy = (y - BOWL.cy) / (BOWL.ry * 1.12);
+        return dx * dx + dy * dy <= 1.0;
+      }
+
+      function isInsideWall(x, y) {
+        return x >= WALL.x && x <= WALL.x + WALL.w && y >= WALL.y && y <= WALL.y + WALL.h;
+      }
+
+      function scoopFromBowl(x, y) {
+        if (state.tool !== 'trowel') return;
+        const prevLoad = state.trowelLoad;
+        state.trowelLoad = Math.min(100, state.trowelLoad + 22);
+
+        if (state.trowelLoad > prevLoad + 2) {
+          sound.playScoop();
+          state.bowlRipples.push({
+            x: Math.max(BOWL.cx - 55, Math.min(BOWL.cx + 55, x)),
+            y: Math.max(BOWL.cy - 22, Math.min(BOWL.cy + 22, y)),
+            r: 8,
+            alpha: 0.85
+          });
+
+          if (!state.hasScoopedOnce) {
+            state.hasScoopedOnce = true;
+            ui.tutorialHint.style.opacity = '0';
+          }
+
+          if (prevLoad < 95 && state.trowelLoad >= 98) {
+            addFloatingCue(BOWL.cx, BOWL.cy - 45, 'Scoop Full! 💪', '#fbbf24');
+            showBanter(pickRandom(BANTER.scoop));
+          }
+          updateToolUI();
+        }
+      }
+
+      // Paint realistic creamy haze/smear onto the offscreen smearCanvas
+      function addTileSmear(x, y, radius, alpha) {
+        if (!isInsideWall(x, y)) return;
+
+        smearCtx.save();
+        smearCtx.beginPath();
+        smearCtx.rect(WALL.x, WALL.y, WALL.w, WALL.h);
+        smearCtx.clip();
+
+        smearCtx.globalAlpha = alpha;
+        smearCtx.fillStyle = state.color.hex;
+        smearCtx.beginPath();
+        smearCtx.ellipse(
+          x + (Math.random() - 0.5) * 6,
+          y + (Math.random() - 0.5) * 6,
+          radius * (0.7 + Math.random() * 0.5),
+          radius * (0.35 + Math.random() * 0.35),
+          state.pointer.angle,
+          0,
+          Math.PI * 2
+        );
+        smearCtx.fill();
+        smearCtx.restore();
+
+        // Update smear tracking grid
+        const gx = Math.floor(((x - WALL.x) / WALL.w) * SMEAR_COLS);
+        const gy = Math.floor(((y - WALL.y) / WALL.h) * SMEAR_ROWS);
+        if (gx >= 0 && gx < SMEAR_COLS && gy >= 0 && gy < SMEAR_ROWS) {
+          const idx = gy * SMEAR_COLS + gx;
+          smearGrid[idx] = Math.min(1.0, smearGrid[idx] + alpha * 1.4);
+        }
+      }
+
+      // Spread grout from trowel onto nearby gap nodes (and smear adjacent tiles)
+      function applyTrowelAt(x, y, distMoved) {
+        if (!isInsideWall(x, y)) return;
+
+        if (state.trowelLoad <= 0.5) {
+          if (distMoved > 3) {
+            sound.playDryScrape();
+            if (Math.random() < 0.08) {
+              addFloatingCue(x, y - 24, 'Empty! Dip Bowl 👇', '#fca5a5');
+            }
+            showBanter(pickRandom(BANTER.empty));
+          }
+          return;
+        }
+
+        const brushR = 24;
+        let filledAny = false;
+        let hitSpecialTag = null;
+
+        for (let i = 0; i < state.gapNodes.length; i++) {
+          const node = state.gapNodes[i];
+          if (node.fill >= 1.0 && node.color === state.color.hex) continue;
+
+          const d = Math.hypot(node.x - x, node.y - y);
+          if (d < brushR + node.r) {
+            const proximity = 1 - d / (brushR + node.r);
+            const needed = node.color === state.color.hex ? (1.0 - node.fill) : 1.0;
+            const amount = Math.min(needed, 0.38 + proximity * 0.65);
+
+            if (amount > 0.01 && state.trowelLoad > 0) {
+              // Consume realistic small quantity per node (1 full scoop fills ~18-22% of a tile line!)
+              const cost = amount * 3.1;
+              const actualFactor = state.trowelLoad >= cost ? 1 : state.trowelLoad / cost;
+
+              if (node.color !== state.color.hex) {
+                node.fill = Math.min(1.0, amount * actualFactor);
+              } else {
+                node.fill = Math.min(1.0, node.fill + amount * actualFactor);
+              }
+              node.color = state.color.hex;
+              node.dark = state.color.dark;
+              node.light = state.color.light;
+
+              state.trowelLoad = Math.max(0, state.trowelLoad - cost * actualFactor);
+              filledAny = true;
+
+              if (node.tag !== 'normal') hitSpecialTag = node.tag;
+            }
+          }
+        }
+
+        // Always leave a little realistic messy smear/haze on adjacent tiles when spreading
+        if (distMoved > 1.5 && state.trowelLoad > 0) {
+          if (filledAny) {
+            // Subtle realistic overflow smear along the edges of the trowel
+            addTileSmear(x + (Math.random() - 0.5) * 18, y + (Math.random() - 0.5) * 18, 12, 0.24);
+            sound.playSpread();
+            spawnGroutParticles(x, y, state.color.hex, 2);
+          } else {
+            // Dragging loaded trowel directly on glossy tile face creates obvious haze!
+            addTileSmear(x, y, 16, 0.36);
+            state.trowelLoad = Math.max(0, state.trowelLoad - 0.45);
+            sound.playSpread();
+            if (Math.random() < 0.04) {
+              showBanter(pickRandom(BANTER.messy));
+            }
+          }
+        }
+
+        // Trigger funny special banter for Marble Crack or Contractor Special!
+        if (hitSpecialTag && performance.now() - state.lastSpecialBanterTime > 4500) {
+          state.lastSpecialBanterTime = performance.now();
+          if (hitSpecialTag === 'crack') showBanter(pickRandom(BANTER.crack), true);
+          if (hitSpecialTag === 'chaos') showBanter(pickRandom(BANTER.chaos), true);
+        }
+
+        updateToolUI();
+        recomputeProgress();
+      }
+
+      // Wipe excess grout smears off tile faces with Wet Yellow Sponge
+      function applySpongeAt(x, y, distMoved) {
+        if (!isInsideWall(x, y) || distMoved < 0.8) return;
+
+        const spongeR = 30;
+        // Erase smear pixels on smearCanvas
+        smearCtx.save();
+        smearCtx.globalCompositeOperation = 'destination-out';
+        const grad = smearCtx.createRadialGradient(x, y, spongeR * 0.2, x, y, spongeR);
+        grad.addColorStop(0, 'rgba(0,0,0,0.92)');
+        grad.addColorStop(0.7, 'rgba(0,0,0,0.65)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        smearCtx.fillStyle = grad;
+        smearCtx.beginPath();
+        smearCtx.arc(x, y, spongeR, 0, Math.PI * 2);
+        smearCtx.fill();
+        smearCtx.restore();
+
+        // Clean smearGrid cells within sponge radius
+        let cleanedDirt = 0;
+        const minC = Math.max(0, Math.floor(((x - spongeR - WALL.x) / WALL.w) * SMEAR_COLS));
+        const maxC = Math.min(SMEAR_COLS - 1, Math.floor(((x + spongeR - WALL.x) / WALL.w) * SMEAR_COLS));
+        const minR = Math.max(0, Math.floor(((y - spongeR - WALL.y) / WALL.h) * SMEAR_ROWS));
+        const maxR = Math.min(SMEAR_ROWS - 1, Math.floor(((y + spongeR - WALL.y) / WALL.h) * SMEAR_ROWS));
+
+        for (let r = minR; r <= maxR; r++) {
+          for (let col = minC; col <= maxC; col++) {
+            const idx = r * SMEAR_COLS + col;
+            if (smearGrid[idx] > 0.01) {
+              const removed = Math.min(smearGrid[idx], 0.55);
+              smearGrid[idx] -= removed;
+              cleanedDirt += removed;
+            }
+          }
+        }
+
+        sound.playSponge(cleanedDirt > 0.05);
+
+        if (cleanedDirt > 0.04) {
+          spawnSparkleParticles(x, y, 2);
+          recomputeProgress();
+        } else if (Math.random() < 0.15) {
+          spawnWaterDroplet(x, y);
+        }
+      }
+
+      /* =========================================================================
+       * 8. PARTICLES & VISUAL JUICE
+       * ========================================================================= */
+      function spawnGroutParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            type: 'crumb',
+            x: x + (Math.random() - 0.5) * 14,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * 1.8,
+            vy: Math.random() * 1.2 + 0.4,
+            r: 1.8 + Math.random() * 2.4,
+            color,
+            life: 1.0
+          });
+        }
+      }
+
+      function spawnSparkleParticles(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            type: 'sparkle',
+            x: x + (Math.random() - 0.5) * 32,
+            y: y + (Math.random() - 0.5) * 32,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: -0.5 - Math.random() * 0.8,
+            r: 4 + Math.random() * 4,
+            color: Math.random() > 0.4 ? '#ffffff' : '#fef08a',
+            life: 1.0
+          });
+        }
+      }
+
+      function spawnWaterDroplet(x, y) {
+        state.particles.push({
+          type: 'water',
+          x: x + (Math.random() - 0.5) * 20,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: (Math.random() - 0.5) * 1.1,
+          vy: 0.6 + Math.random() * 0.9,
+          r: 2 + Math.random() * 2,
+          color: 'rgba(186, 230, 253, 0.85)',
+          life: 0.85
+        });
+      }
+
+      function spawnConfetti() {
+        const colors = ['#f59e0b', '#10b981', '#ec4899', '#3b82f6', '#eab308'];
+        for (let i = 0; i < 65; i++) {
+          state.particles.push({
+            type: 'confetti',
+            x: WORLD_W * 0.2 + Math.random() * WORLD_W * 0.6,
+            y: WORLD_H * 0.2 + Math.random() * 80,
+            vx: (Math.random() - 0.5) * 5,
+            vy: -2.5 - Math.random() * 4,
+            r: 4 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.2,
+            color: pickRandom(colors),
+            life: 1.8
+          });
+        }
+      }
+
+      /* =========================================================================
+       * 9. PROGRESS, HUD & COMPLETION
+       * ========================================================================= */
+      function recomputeProgress() {
+        // 1. Gaps Filled %
+        if (state.gapNodes.length === 0) {
+          state.fillPct = 0;
+        } else {
+          let sum = 0;
+          for (let i = 0; i < state.gapNodes.length; i++) {
+            sum += state.gapNodes[i].fill;
+          }
+          state.fillPct = Math.min(100, Math.round((sum / state.gapNodes.length) * 100));
+        }
+
+        // 2. Cleanliness %
+        let dirtySum = 0;
+        for (let i = 0; i < smearGrid.length; i++) {
+          dirtySum += smearGrid[i];
+        }
+        // Scale dirtiness generously so moderate smears drop cleanliness noticeably
+        const messPenalty = Math.min(100, Math.round((dirtySum / 32) * 100));
+        state.cleanPct = Math.max(0, 100 - messPenalty);
+
+        updateHUD();
+
+        // Check completion conditions
+        if (!state.levelCompleted && state.fillPct >= 95) {
+          if (state.cleanPct >= 88) {
+            triggerLevelComplete();
+          } else if (!state.readyAnnounced) {
+            state.readyAnnounced = true;
+            showBanter(pickRandom(BANTER.readyToFinish), true);
+          }
+        }
+      }
+
+      function updateHUD() {
+        ui.fillPctText.textContent = `${state.fillPct}%`;
+        ui.fillProgressBar.style.width = `${state.fillPct}%`;
+
+        ui.cleanPctText.textContent = `${state.cleanPct}%`;
+        ui.cleanProgressBar.style.width = `${state.cleanPct}%`;
+
+        // Color feedback for cleanliness
+        if (state.cleanPct >= 85) {
+          ui.cleanPctText.className = 'font-game text-sm text-emerald-600';
+        } else if (state.cleanPct >= 60) {
+          ui.cleanPctText.className = 'font-game text-sm text-amber-600';
+        } else {
+          ui.cleanPctText.className = 'font-game text-sm text-rose-600';
+        }
+
+        // Show Finish Job button once >= 95% filled
+        if (state.fillPct >= 95 && !state.levelCompleted) {
+          ui.btnFinishJob.classList.remove('hidden');
+        } else {
+          ui.btnFinishJob.classList.add('hidden');
+        }
+      }
+
+      function updateToolUI() {
+        const pct = Math.round(state.trowelLoad);
+        if (pct <= 0) {
+          ui.trowelLoadBadge.textContent = 'Empty — Dip Bowl';
+        } else {
+          ui.trowelLoadBadge.textContent = `Loaded: ${pct}%`;
+        }
+      }
+
+      function triggerLevelComplete() {
+        if (state.levelCompleted) return;
+        state.levelCompleted = true;
+        state.pointer.down = false;
+
+        const isThreeStar = state.cleanPct >= 85;
+        const stars = isThreeStar ? 3 : 2;
+        const scene = SCENES[state.sceneIndex];
+        state.completedScenes[scene.id] = Math.max(state.completedScenes[scene.id] || 0, stars);
+
+        sound.playComplete();
+        spawnConfetti();
+        renderSceneTabs();
+        updateHUD();
+
+        ui.modalStars.textContent = isThreeStar ? '⭐⭐⭐' : '⭐⭐☆';
+        ui.modalQuote.textContent = `"${pickRandom(isThreeStar ? BANTER.complete3Star : BANTER.complete2Star)}"`;
+        ui.modalFillStat.textContent = `${state.fillPct}%`;
+        ui.modalCleanStat.textContent = `${state.cleanPct}%`;
+
+        // Update Next button label if on final scene
+        if (state.sceneIndex === SCENES.length - 1) {
+          ui.btnModalNext.textContent = 'Play Scene 1 🔁';
+        } else {
+          ui.btnModalNext.textContent = 'Next Scene ➡️';
+        }
+
+        ui.completeModal.classList.remove('hidden');
+        ui.completeModal.classList.add('flex');
+      }
+
+      function hideCompleteModal() {
+        ui.completeModal.classList.add('hidden');
+        ui.completeModal.classList.remove('flex');
+      }
+
+      /* =========================================================================
+       * 10. RENDERING ENGINE (60 FPS CANVAS)
+       * ========================================================================= */
+      function drawWorkstationTray() {
+        const trayY = WALL.y + WALL.h + 14;
+        const trayH = WORLD_H - trayY;
+
+        // Wooden / concrete workbench surface
+        const bgGrad = ctx.createLinearGradient(0, trayY, 0, WORLD_H);
+        bgGrad.addColorStop(0, '#334155');
+        bgGrad.addColorStop(0.15, '#475569');
+        bgGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, trayY, WORLD_W, trayH);
+
+        // Top ledge highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(0, trayY, WORLD_W, 3);
+
+        // --- LEFT INSTRUCTION PLAQUE ---
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.beginPath();
+        ctx.roundRect(28, trayY + 26, 224, 82, 14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 14px Fredoka, sans-serif';
+        ctx.fillText('THEKEDAR PROCESS:', 44, trayY + 50);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '500 12px Inter, sans-serif';
+        ctx.fillText('1. Dip trowel in Grout Bowl', 44, trayY + 72);
+        ctx.fillText('2. Fill gaps, then wipe w/ Sponge', 44, trayY + 92);
+        ctx.restore();
+
+        // --- GROUT BOWL (CENTER) ---
+        ctx.save();
+        // Bowl drop shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(BOWL.cx, BOWL.cy + 14, BOWL.rx + 8, BOWL.ry + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer metallic/plastic bucket rim
+        const rimGrad = ctx.createLinearGradient(BOWL.cx - BOWL.rx, BOWL.cy, BOWL.cx + BOWL.rx, BOWL.cy);
+        rimGrad.addColorStop(0, '#94a3b8');
+        rimGrad.addColorStop(0.35, '#f1f5f9');
+        rimGrad.addColorStop(0.7, '#cbd5e1');
+        rimGrad.addColorStop(1, '#64748b');
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.ellipse(BOWL.cx, BOWL.cy + 4, BOWL.rx + 7, BOWL.ry + 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner bowl cavity
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.ellipse(BOWL.cx, BOWL.cy, BOWL.rx, BOWL.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Thick creamy grout paste inside the bowl (clipped)
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(BOWL.cx, BOWL.cy + 2, BOWL.rx - 5, BOWL.ry - 5, 0, 0, Math.PI * 2);
+        ctx.clip();
+
+        const pasteGrad = ctx.createRadialGradient(
+          BOWL.cx - 24, BOWL.cy - 14, 10,
+          BOWL.cx, BOWL.cy, BOWL.rx
+        );
+        pasteGrad.addColorStop(0, state.color.light);
+        pasteGrad.addColorStop(0.65, state.color.hex);
+        pasteGrad.addColorStop(1, state.color.dark);
+        ctx.fillStyle = pasteGrad;
+        ctx.fillRect(BOWL.cx - BOWL.rx, BOWL.cy - BOWL.ry, BOWL.rx * 2, BOWL.ry * 2);
+
+        // Creamy swirl lines inside paste
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(BOWL.cx - 8, BOWL.cy + 2, 34, 0.2, Math.PI * 1.25);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(BOWL.cx + 12, BOWL.cy + 4, 52, Math.PI * 0.9, Math.PI * 1.8);
+        ctx.stroke();
+
+        // Animated scoop ripples
+        for (let i = state.bowlRipples.length - 1; i >= 0; i--) {
+          const rip = state.bowlRipples[i];
+          ctx.strokeStyle = `rgba(255, 255, 255, ${rip.alpha * 0.65})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(rip.x, rip.y, rip.r * 1.4, rip.r * 0.75, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Pulsing "SCOOP HERE!" ring when trowel is empty
+        if (state.tool === 'trowel' && state.trowelLoad < 5 && !state.levelCompleted) {
+          const pulse = 0.55 + Math.sin(state.time * 0.008) * 0.45;
+          ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+          ctx.lineWidth = 4;
+          ctx.setLineDash([10, 6]);
+          ctx.beginPath();
+          ctx.ellipse(BOWL.cx, BOWL.cy + 4, BOWL.rx + 12, BOWL.ry + 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Label badge
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.roundRect(BOWL.cx - 56, BOWL.cy - 13, 112, 26, 13);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 13px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('👇 SCOOP GROUT', BOWL.cx, BOWL.cy);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        }
+        ctx.restore();
+
+        // --- WATER BUCKET (RIGHT PROP / SPONGE ZONE) ---
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(WATER_BUCKET.cx, WATER_BUCKET.cy + 10, WATER_BUCKET.rx + 6, WATER_BUCKET.ry + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.ellipse(WATER_BUCKET.cx, WATER_BUCKET.cy + 2, WATER_BUCKET.rx + 5, WATER_BUCKET.ry + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const waterGrad = ctx.createRadialGradient(
+          WATER_BUCKET.cx - 12, WATER_BUCKET.cy - 8, 4,
+          WATER_BUCKET.cx, WATER_BUCKET.cy, WATER_BUCKET.rx
+        );
+        waterGrad.addColorStop(0, '#bae6fd');
+        waterGrad.addColorStop(0.7, '#38bdf8');
+        waterGrad.addColorStop(1, '#0369a1');
+        ctx.fillStyle = waterGrad;
+        ctx.beginPath();
+        ctx.ellipse(WATER_BUCKET.cx, WATER_BUCKET.cy, WATER_BUCKET.rx - 4, WATER_BUCKET.ry - 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Water sheen & bubbles
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(WATER_BUCKET.cx - 16, WATER_BUCKET.cy - 8, 16, 6, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '700 11px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💧 WATER', WATER_BUCKET.cx, WATER_BUCKET.cy + 5);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+
+      // Render filled grout nodes with plump 3D creamy highlight
+      function drawFilledGrout() {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(WALL.x, WALL.y, WALL.w, WALL.h);
+        ctx.clip();
+
+        for (let i = 0; i < state.gapNodes.length; i++) {
+          const n = state.gapNodes[i];
+          if (n.fill <= 0.02 || !n.color) continue;
+
+          const rad = n.r * (0.45 + n.fill * 0.62);
+
+          // Main filled grout body
+          ctx.fillStyle = n.color;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle creamy top highlight for 3D packed feel
+          if (n.fill > 0.6) {
+            ctx.fillStyle = n.light;
+            ctx.globalAlpha = 0.28;
+            ctx.beginPath();
+            ctx.arc(n.x - rad * 0.22, n.y - rad * 0.22, rad * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+          }
+        }
+        ctx.restore();
+      }
+
+      // Render particles & floating cues
+      function updateAndDrawParticles() {
+        // Bowl ripples
+        for (let i = state.bowlRipples.length - 1; i >= 0; i--) {
+          const rip = state.bowlRipples[i];
+          rip.r += 1.6;
+          rip.alpha -= 0.045;
+          if (rip.alpha <= 0) state.bowlRipples.splice(i, 1);
+        }
+
+        // Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.type === 'crumb' || p.type === 'confetti') p.vy += 0.12;
+          if (p.type === 'confetti') p.rot += p.vrot;
+          p.life -= 0.032;
+
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          if (p.type === 'sparkle') {
+            ctx.translate(p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            for (let k = 0; k < 4; k++) {
+              const ang = (k * Math.PI) / 2;
+              ctx.lineTo(Math.cos(ang) * p.r, Math.sin(ang) * p.r);
+              ctx.lineTo(Math.cos(ang + Math.PI / 4) * (p.r * 0.3), Math.sin(ang + Math.PI / 4) * (p.r * 0.3));
+            }
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.type === 'confetti') {
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Floating Cues
+        for (let i = state.floatingCues.length - 1; i >= 0; i--) {
+          const cue = state.floatingCues[i];
+          cue.y += cue.vy;
+          cue.life -= 0.022;
+          if (cue.life <= 0) {
+            state.floatingCues.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, cue.life * 1.4);
+          ctx.font = '700 15px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeText(cue.text, cue.x, cue.y);
+          ctx.fillStyle = cue.color;
+          ctx.fillText(cue.text, cue.x, cue.y);
+          ctx.restore();
+        }
+      }
+
+      // Render Custom Tool (Putty Trowel with dynamic Grout Blob OR Wet Yellow Sponge)
+      function drawActiveTool() {
+        if (!state.pointer.inside && !state.pointer.down) return;
+
+        const x = state.pointer.x;
+        const y = state.pointer.y;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (state.tool === 'trowel') {
+          const pressScale = state.pointer.down ? 0.94 : 1.0;
+          ctx.scale(pressScale, pressScale);
+          ctx.rotate(-0.45);
+
+          // Soft shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath();
+          ctx.roundRect(-24, -4, 48, 30, 5);
+          ctx.fill();
+
+          // Metallic / rubber putty blade
+          const bladeGrad = ctx.createLinearGradient(-22, -6, 22, 24);
+          bladeGrad.addColorStop(0, '#e2e8f0');
+          bladeGrad.addColorStop(0.5, '#cbd5e1');
+          bladeGrad.addColorStop(1, '#94a3b8');
+          ctx.fillStyle = bladeGrad;
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-24, -6);
+          ctx.lineTo(24, -6);
+          ctx.lineTo(18, 22);
+          ctx.lineTo(-18, 22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Wooden/Orange ergonomic handle
+          const handleGrad = ctx.createLinearGradient(-8, 20, 8, 60);
+          handleGrad.addColorStop(0, '#ea580c');
+          handleGrad.addColorStop(1, '#9a3412');
+          ctx.fillStyle = handleGrad;
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-8, 20, 16, 40, 7);
+          ctx.fill();
+          ctx.stroke();
+
+          // DYNAMIC GROUT BLOB sitting on the leading edge of the trowel blade!
+          if (state.trowelLoad > 1) {
+            const ratio = state.trowelLoad / 100;
+            const blobW = 10 + ratio * 15;
+            const blobH = 4 + ratio * 9;
+
+            ctx.fillStyle = state.color.hex;
+            ctx.strokeStyle = state.color.dark;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(0, -6, blobW, blobH, 0, Math.PI, Math.PI * 2);
+            ctx.ellipse(0, -5, blobW * 0.92, blobH * 0.55, 0, 0, Math.PI);
+            ctx.fill();
+            ctx.stroke();
+
+            // Glossy cream highlight on blob
+            ctx.fillStyle = state.color.light;
+            ctx.globalAlpha = 0.65;
+            ctx.beginPath();
+            ctx.ellipse(-blobW * 0.25, -8, blobW * 0.35, blobH * 0.28, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+
+          // Undo rotation for mini circular load gauge next to trowel
+          ctx.rotate(0.45);
+          const gaugeX = 34;
+          const gaugeY = -22;
+          const gaugeR = 12;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          ctx.beginPath();
+          ctx.arc(gaugeX, gaugeY, gaugeR + 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(gaugeX, gaugeY, gaugeR - 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (state.trowelLoad > 0) {
+            ctx.strokeStyle = state.trowelLoad > 25 ? '#fbbf24' : '#f87171';
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(
+              gaugeX,
+              gaugeY,
+              gaugeR - 1.5,
+              -Math.PI / 2,
+              -Math.PI / 2 + (state.trowelLoad / 100) * Math.PI * 2
+            );
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 8px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${Math.round(state.trowelLoad)}%`, gaugeX, gaugeY + 0.5);
+        } else {
+          // WET YELLOW SPONGE
+          const squish = state.pointer.down ? 0.92 : 1.0;
+          ctx.scale(squish, squish);
+          ctx.rotate(-0.18);
+
+          // Drop shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath();
+          ctx.roundRect(-26, -16, 56, 38, 10);
+          ctx.fill();
+
+          // Sponge body
+          const spGrad = ctx.createLinearGradient(-28, -20, 28, 20);
+          spGrad.addColorStop(0, '#fef08a');
+          spGrad.addColorStop(0.55, '#facc15');
+          spGrad.addColorStop(1, '#ca8a04');
+          ctx.fillStyle = spGrad;
+          ctx.strokeStyle = '#a16207';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-28, -20, 56, 38, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          // Sponge pores
+          ctx.fillStyle = 'rgba(161, 98, 7, 0.35)';
+          const pores = [
+            [-14, -8, 3.2], [4, -10, 2.5], [16, -4, 3],
+            [-18, 6, 2.6], [-2, 4, 3.8], [13, 9, 2.8], [2, -1, 2]
+          ];
+          pores.forEach(([px, py, pr]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Wet soapy sheen
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(-10, -10, 14, 5, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Main 60fps animation loop
+      function renderLoop(timestamp) {
+        state.time = timestamp || 0;
+
+        // Clear full canvas
+        ctx.clearRect(0, 0, WORLD_W, WORLD_H);
+
+        // 1. Pre-rendered Static Tile Wall
+        ctx.drawImage(wallCanvas, 0, 0);
+
+        // 2. Filled Grout Nodes
+        drawFilledGrout();
+
+        // 3. Excess Grout Smear / Haze Layer
+        ctx.drawImage(smearCanvas, 0, 0);
+
+        // 4. Optional Foreground Props (e.g., Switchboard & PVC Pipe in Scene 4)
+        if (typeof state.fgProps === 'function') {
+          state.fgProps(ctx);
+        }
+
+        // 5. Workstation Tray, Grout Bowl & Water Bucket
+        drawWorkstationTray();
+
+        // 6. Particles & Floating Cues
+        updateAndDrawParticles();
+
+        // 7. Custom Active Tool (Trowel / Sponge)
+        drawActiveTool();
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      /* =========================================================================
+       * 11. INPUT HANDLING (UNIFIED MOUSE & TOUCH + HIGH-DPI RESIZING)
+       * ========================================================================= */
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+
+        // Map virtual 800x600 world cleanly onto physical canvas pixels
+        ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
+      }
+
+      function getWorldPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * WORLD_W,
+          y: ((clientY - rect.top) / rect.height) * WORLD_H
+        };
+      }
+
+      function handlePointerDown(clientX, clientY) {
+        sound.init();
+        const pos = getWorldPos(clientX, clientY);
+        state.pointer.prevX = pos.x;
+        state.pointer.prevY = pos.y;
+        state.pointer.x = pos.x;
+        state.pointer.y = pos.y;
+        state.pointer.down = true;
+        state.pointer.inside = true;
+
+        if (state.levelCompleted) return;
+
+        // Clicking/tapping inside the Grout Bowl immediately scoops a generous scoop!
+        if (isInsideBowl(pos.x, pos.y)) {
+          if (state.tool === 'sponge') {
+            setTool('trowel', true);
+          }
+          scoopFromBowl(pos.x, pos.y);
+          scoopFromBowl(pos.x, pos.y); // Make single tap feel responsive
+        } else if (state.tool === 'trowel') {
+          applyTrowelAt(pos.x, pos.y, 4);
+        } else if (state.tool === 'sponge') {
+          applySpongeAt(pos.x, pos.y, 4);
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        const pos = getWorldPos(clientX, clientY);
+        const dx = pos.x - state.pointer.x;
+        const dy = pos.y - state.pointer.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 1) {
+          state.pointer.angle = Math.atan2(dy, dx);
+        }
+
+        state.pointer.prevX = state.pointer.x;
+        state.pointer.prevY = state.pointer.y;
+        state.pointer.x = pos.x;
+        state.pointer.y = pos.y;
+        state.pointer.inside = true;
+
+        if (!state.pointer.down || state.levelCompleted) return;
+
+        // Interpolate along fast strokes so gaps & wipes never skip!
+        const steps = Math.max(1, Math.ceil(dist / 8));
+        for (let s = 1; s <= steps; s++) {
+          const ix = state.pointer.prevX + (dx * s) / steps;
+          const iy = state.pointer.prevY + (dy * s) / steps;
+
+          if (isInsideBowl(ix, iy)) {
+            if (state.tool === 'trowel') scoopFromBowl(ix, iy);
+          } else if (state.tool === 'trowel') {
+            applyTrowelAt(ix, iy, dist / steps);
+          } else if (state.tool === 'sponge') {
+            applySpongeAt(ix, iy, dist / steps);
+          }
+        }
+      }
+
+      function handlePointerUp() {
+        state.pointer.down = false;
+      }
+
+      // Mouse Events
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        handlePointerDown(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (state.pointer.down || e.target === canvas) {
+          handlePointerMove(e.clientX, e.clientY);
+        }
+      });
+      window.addEventListener('mouseup', handlePointerUp);
+      canvas.addEventListener('mouseleave', () => {
+        if (!state.pointer.down) state.pointer.inside = false;
+      });
+
+      // Touch Events (Full mobile support)
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          const t = e.touches[0];
+          handlePointerDown(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          const t = e.touches[0];
+          handlePointerMove(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        handlePointerUp();
+      }, { passive: false });
+      canvas.addEventListener('touchcancel', handlePointerUp);
+
+      /* =========================================================================
+       * 12. UI BUILDERS & CONTROL EVENT LISTENERS
+       * ========================================================================= */
+      function setTool(toolName, announce = true) {
+        state.tool = toolName;
+        if (toolName === 'trowel') {
+          ui.toolTrowel.classList.add('btn-tool-active', 'bg-amber-100');
+          ui.toolTrowel.classList.remove('bg-slate-50', 'border', 'border-slate-200');
+          ui.toolSponge.classList.remove('btn-tool-active', 'bg-sky-100');
+          ui.toolSponge.classList.add('bg-sky-50', 'border', 'border-sky-200');
+        } else {
+          ui.toolSponge.classList.add('btn-tool-active', 'bg-sky-100');
+          ui.toolSponge.classList.remove('border', 'border-sky-200');
+          ui.toolTrowel.classList.remove('btn-tool-active', 'bg-amber-100');
+          ui.toolTrowel.classList.add('bg-slate-50', 'border', 'border-slate-200');
+          if (announce) showBanter(pickRandom(BANTER.sponge));
+        }
+        updateToolUI();
+      }
+
+      function renderSceneTabs() {
+        ui.sceneSelector.innerHTML = '';
+        SCENES.forEach((scene, idx) => {
+          const isActive = idx === state.sceneIndex;
+          const stars = state.completedScenes[scene.id] || 0;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn-game shrink-0 rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs sm:text-sm font-bold border transition-colors ${
+            isActive
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white/90 hover:bg-amber-50 text-slate-700 border-slate-200'
+          }`;
+
+          btn.innerHTML = `
+            <span class="text-base leading-none">${scene.icon}</span>
+            <span class="font-game">${scene.short}</span>
+            ${stars > 0 ? `<span class="text-[11px] bg-amber-400/20 text-amber-500 px-1.5 py-0.5 rounded-md">${'⭐'.repeat(stars)}</span>` : ''}
+          `;
+
+          btn.addEventListener('click', () => {
+            sound.playPop();
+            loadScene(idx);
+          });
+          ui.sceneSelector.appendChild(btn);
+        });
+      }
+
+      function renderColorPalette() {
+        ui.colorPalette.innerHTML = '';
+        GROUT_COLORS.forEach((col) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = col.name;
+          btn.setAttribute('aria-label', col.name);
+          btn.className = `swatch-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-slate-300 shadow-sm ${
+            state.color.id === col.id ? 'swatch-active' : ''
+          }`;
+          btn.style.backgroundColor = col.hex;
+
+          btn.addEventListener('click', () => {
+            sound.playPop();
+            state.color = col;
+            ui.selectedColorName.textContent = col.name;
+            renderColorPalette();
+
+            // Meme banter on wild colour picks!
+            if (col.id === 'neonpink') {
+              showBanter(pickRandom(BANTER.neonpink), true);
+            } else if (col.id === 'gold') {
+              showBanter(pickRandom(BANTER.gold), true);
+            } else {
+              showBanter(`${col.name} grout ready! Katori se naya scoop lo!`);
+            }
+          });
+          ui.colorPalette.appendChild(btn);
+        });
+      }
+
+      // Button Listeners
+      ui.toolTrowel.addEventListener('click', () => {
+        sound.playPop();
+        setTool('trowel', true);
+      });
+      ui.toolSponge.addEventListener('click', () => {
+        sound.playPop();
+        setTool('sponge', true);
+      });
+
+      ui.btnSound.addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        ui.soundIcon.textContent = sound.muted ? '🔇' : '🔊';
+        if (!sound.muted) sound.playPop();
+      });
+
+      ui.btnReset.addEventListener('click', () => {
+        sound.playPop();
+        loadScene(state.sceneIndex);
+      });
+
+      ui.btnFinishJob.addEventListener('click', () => {
+        triggerLevelComplete();
+      });
+
+      ui.btnModalReplay.addEventListener('click', () => {
+        sound.playPop();
+        loadScene(state.sceneIndex);
+      });
+
+      ui.btnModalNext.addEventListener('click', () => {
+        sound.playPop();
+        const nextIdx = (state.sceneIndex + 1) % SCENES.length;
+        loadScene(nextIdx);
+      });
+
+      // Keyboard shortcuts for desktop players (1 = Trowel, 2 = Sponge)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === '1') {
+          sound.playPop();
+          setTool('trowel', true);
+        } else if (e.key === '2') {
+          sound.playPop();
+          setTool('sponge', true);
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      /* =========================================================================
+       * 13. BOOTSTRAP ON WINDOW LOAD
+       * ========================================================================= */
+      window.onload = function () {
+        renderColorPalette();
+        resizeCanvas();
+        loadScene(0);
+        requestAnimationFrame(renderLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
