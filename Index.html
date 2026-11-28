@@ -1,0 +1,467 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grout Bhar Denge! — The Ultimate Tile Grouting Game</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka for playful game headers & Inter for crisp HUD -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Custom Game Styling & Animations */
+    :root {
+      --bg-warm: #f8f5ef;
+      --ink-dark: #1f242d;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top left, #fff8eb 0%, #f1ece1 55%, #e6dfd2 100%);
+      color: var(--ink-dark);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Interactive Game Canvas */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none; /* Prevent mobile scroll while grouting */
+      cursor: none; /* We draw our custom trowel/sponge on canvas */
+      border-radius: 1rem;
+    }
+
+    /* Touch devices show normal pointer fallback if needed */
+    @media (hover: none) and (pointer: coarse) {
+      #gameCanvas {
+        cursor: default;
+      }
+    }
+
+    /* Tactile 3D Game Buttons */
+    .btn-game {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18);
+    }
+    .btn-game:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.18);
+    }
+
+    .btn-tool-active {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 rgba(217, 119, 6, 0.35), 0 0 0 3px #f59e0b;
+    }
+
+    /* Swatch Glossy Effect */
+    .swatch-btn {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .swatch-btn::after {
+      content: '';
+      position: absolute;
+      top: 12%;
+      left: 16%;
+      width: 34%;
+      height: 24%;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.55);
+      transform: rotate(-25deg);
+      pointer-events: none;
+    }
+    .swatch-btn:hover {
+      transform: scale(1.12);
+    }
+    .swatch-active {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #1e293b;
+    }
+
+    /* Banter Speech Bubble Animation */
+    @keyframes popIn {
+      0% { transform: scale(0.88) translateY(4px); opacity: 0.4; }
+      70% { transform: scale(1.03) translateY(-1px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .banter-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Gentle Pulse for Finish Button */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55), 0 4px 0 #047857; }
+      50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0), 0 4px 0 #047857; }
+    }
+    .finish-glow {
+      animation: pulseGlow 1.6s infinite;
+    }
+
+    /* Hide scrollbar for scene selector on narrow mobile screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start px-2 py-2 sm:px-4 sm:py-3">
+
+  <!-- Main Responsive Wrapper -->
+  <div class="w-full max-w-5xl flex flex-col gap-2.5 sm:gap-3">
+
+    <!-- TOP HEADER: Logo, Contractor Banter & Utility Controls -->
+    <header class="bg-white/90 backdrop-blur-md border border-amber-200/80 rounded-2xl shadow-sm px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand Title -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-inner text-white shrink-0">
+          <!-- Inline SVG Trowel Logo -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4.5 19.5 9.5" />
+            <path d="M5 19l5.5-1.5L19 9l-4-4-8.5 8.5L5 19z" fill="rgba(255,255,255,0.28)" />
+            <path d="M3 21l2-2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-game text-lg sm:text-2xl font-bold leading-none text-slate-900 tracking-tight">
+            Grout Bhar Denge!
+          </h1>
+          <p class="text-[11px] sm:text-xs font-medium text-amber-700 mt-0.5">
+            Har gap ka ek hi ilaaj — Scoop, Fill &amp; Chamkao!
+          </p>
+        </div>
+      </div>
+
+      <!-- Contractor Live Hinglish Banter Bubble -->
+      <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex-1 min-w-[210px] max-w-md order-3 sm:order-2">
+        <!-- Contractor Avatar SVG -->
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-white shadow flex items-center justify-center shrink-0 text-lg" title="Raju Thekedar">
+          👷🏽‍♂️
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800/80 leading-none">
+            Raju Thekedar says:
+          </div>
+          <div id="banterText" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug truncate sm:whitespace-normal">
+            "Katori se grout uthao aur gap bhar do bhaiya!"
+          </div>
+        </div>
+      </div>
+
+      <!-- Sound & Reset Buttons -->
+      <div class="flex items-center gap-1.5 order-2 sm:order-3">
+        <button id="btnSound" type="button" class="btn-game bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl p-2 sm:px-3 sm:py-2 flex items-center gap-1.5 text-xs font-bold" title="Toggle Sound">
+          <span id="soundIcon" class="text-base leading-none">🔊</span>
+          <span class="hidden sm:inline">Sound</span>
+        </button>
+        <button id="btnReset" type="button" class="btn-game bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl p-2 sm:px-3 sm:py-2 flex items-center gap-1.5 text-xs font-bold" title="Reset Current Scene">
+          <span class="text-base leading-none">🔄</span>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SCENE SELECTOR BAR -->
+    <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" aria-label="Scene Selector" id="sceneSelector">
+      <!-- Populated dynamically by JS -->
+    </nav>
+
+    <!-- PROGRESS HUD BAR -->
+    <section class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <!-- Gaps Filled Progress -->
+      <div class="flex-1 min-w-[130px]">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+          <span class="flex items-center gap-1">🧱 Gaps Filled</span>
+          <span id="fillPctText" class="font-game text-sm text-amber-600">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="fillProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Tile Cleanliness Progress -->
+      <div class="flex-1 min-w-[130px]">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+          <span class="flex items-center gap-1">✨ Tile Cleanliness</span>
+          <span id="cleanPctText" class="font-game text-sm text-emerald-600">100%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="cleanProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-500 rounded-full transition-all duration-150" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Finish Job Action Button (Hidden until >= 95% filled) -->
+      <button id="btnFinishJob" type="button" class="hidden btn-game finish-glow bg-emerald-500 hover:bg-emerald-600 text-white font-game text-sm sm:text-base px-4 py-2 rounded-xl shrink-0">
+        ✅ Finish Job!
+      </button>
+    </section>
+
+    <!-- MAIN CANVAS STAGE -->
+    <main class="relative w-full bg-slate-900 rounded-2xl shadow-lg border-4 border-white overflow-hidden aspect-[4/3] max-h-[62vh] sm:max-h-[64vh] mx-auto">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Subtle On-Canvas Helper Pill (disappears after first scoop) -->
+      <div id="tutorialHint" class="pointer-events-none absolute bottom-3 right-3 bg-slate-900/80 text-amber-300 text-xs font-semibold px-3 py-1.5 rounded-full backdrop-blur-sm border border-amber-400/30 shadow transition-opacity duration-500">
+        👇 Dip trowel in the bowl to scoop grout!
+      </div>
+    </main>
+
+    <!-- BOTTOM WORKBENCH CONTROLS: Tools + Grout Colour Picker -->
+    <footer class="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-sm p-2.5 sm:p-3.5 flex flex-col md:flex-row items-center justify-between gap-3">
+      <!-- Tool Switcher -->
+      <div class="flex items-center gap-2.5 w-full md:w-auto justify-center">
+        <button id="toolTrowel" type="button" class="btn-game btn-tool-active flex-1 md:flex-initial bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl px-3.5 py-2.5 flex items-center justify-center gap-2 font-bold text-xs sm:text-sm">
+          <span class="text-xl leading-none">🔪</span>
+          <div class="text-left leading-tight">
+            <div class="font-game text-sm">Grout Trowel</div>
+            <div id="trowelLoadBadge" class="text-[10px] font-semibold text-amber-800">Empty — Dip Bowl</div>
+          </div>
+        </button>
+
+        <button id="toolSponge" type="button" class="btn-game flex-1 md:flex-initial bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 rounded-xl px-3.5 py-2.5 flex items-center justify-center gap-2 font-bold text-xs sm:text-sm">
+          <span class="text-xl leading-none">🧽</span>
+          <div class="text-left leading-tight">
+            <div class="font-game text-sm">Wet Sponge</div>
+            <div class="text-[10px] font-semibold text-sky-700">Wipe Tile Haze</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Divider on desktop -->
+      <div class="hidden md:block w-px h-10 bg-slate-200"></div>
+
+      <!-- Grout Colour Picker -->
+      <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto justify-center">
+        <div class="text-xs font-bold text-slate-600 flex items-center gap-1.5 shrink-0">
+          <span>🎨 Grout Colour:</span>
+          <span id="selectedColorName" class="text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md font-semibold">Classic White</span>
+        </div>
+        <div id="colorPalette" class="flex items-center justify-center gap-2 flex-wrap">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- LEVEL COMPLETE MODAL (Replaces any alert/confirm) -->
+  <div id="completeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-amber-300 transform transition-all">
+      <div id="modalStars" class="text-4xl sm:text-5xl mb-2 tracking-widest">⭐⭐⭐</div>
+      <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-900">
+        Ek Number! Grout Bhar Diya!
+      </h2>
+      <p id="modalQuote" class="text-sm sm:text-base font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3">
+        "Client dekhega toh bolega — wah bhaiya, kya finishing hai!"
+      </p>
+
+      <div class="grid grid-cols-2 gap-3 my-4">
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Gaps Filled</div>
+          <div id="modalFillStat" class="font-game text-2xl font-bold text-amber-600">100%</div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Cleanliness</div>
+          <div id="modalCleanStat" class="font-game text-2xl font-bold text-emerald-600">98%</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 mt-5">
+        <button id="btnModalReplay" type="button" class="btn-game flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-game text-base py-2.5 px-4 rounded-xl">
+          🔄 Replay
+        </button>
+        <button id="btnModalNext" type="button" class="btn-game flex-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-game text-base py-2.5 px-4 rounded-xl">
+          Next Scene ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GAME LOGIC -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. CONSTANTS, PALETTE & SCENE DEFINITIONS
+       * ========================================================================= */
+      const WORLD_W = 800;
+      const WORLD_H = 600;
+
+      // Wall bounds inside virtual canvas (top area is tile wall, bottom area is grout workstation)
+      const WALL = { x: 24, y: 18, w: 752, h: 432 };
+
+      // Interactive Grout Bowl position in the workstation tray
+      const BOWL = { cx: 400, cy: 526, rx: 108, ry: 54 };
+
+      // Decorative Water Bucket (for sponge vibes) on the right side of the tray
+      const WATER_BUCKET = { cx: 655, cy: 528, rx: 64, ry: 38 };
+
+      // 7 Selectable Grout Colours
+      const GROUT_COLORS = [
+        { id: 'white', name: 'Classic White', hex: '#F5F5F0', dark: '#D6D5CC', light: '#FFFFFF' },
+        { id: 'grey', name: 'Cement Grey', hex: '#8E9296', dark: '#666A6E', light: '#B4B8BC' },
+        { id: 'charcoal', name: 'Charcoal Black', hex: '#2C2E33', dark: '#151619', light: '#4B4E56' },
+        { id: 'terracotta', name: 'Terracotta Red', hex: '#C85A32', dark: '#943B1B', light: '#E27E58' },
+        { id: 'gold', name: 'Royal Gold', hex: '#D4AF37', dark: '#9C7D1A', light: '#F2D675' },
+        { id: 'mint', name: 'Mint Pastel', hex: '#76C7B7', dark: '#4B9687', light: '#A6E3D7' },
+        { id: 'neonpink', name: 'Neon Pink', hex: '#FF4D94', dark: '#C41E62', light: '#FF8AB8' }
+      ];
+
+      // 4 Distinct Scenes
+      const SCENES = [
+        {
+          id: 'bathroom',
+          name: 'Bathroom Classic',
+          short: '1. Bathroom',
+          icon: '🛁',
+          subtitle: 'Clean glossy white & sky-blue ceramic tiles',
+          introBanter: 'Bathroom tiles ready hain! Katori se grout uthao aur bhar do!'
+        },
+        {
+          id: 'kitchen',
+          name: 'Kitchen Backsplash',
+          short: '2. Kitchen',
+          icon: '🍳',
+          subtitle: 'Staggered terracotta & cream subway bricks',
+          introBanter: 'Kitchen ka subway tile! Patli lines hain, pyaar se grout bhar denge!'
+        },
+        {
+          id: 'marble',
+          name: 'Living Room Marble',
+          short: '3. Marble Crack',
+          icon: '🏛️',
+          subtitle: 'Luxury cream marble with a huge diagonal crack',
+          introBanter: 'Arey marble mein crack aa gaya? Tension mat lo, grout bhar denge!'
+        },
+        {
+          id: 'contractor',
+          name: 'Contractor Special',
+          short: '4. Meme Level',
+          icon: '⚡',
+          subtitle: 'Crooked switchboard, pipe gap & broken corner',
+          introBanter: 'Switchboard tedha hai aur kona toota hai? Grout bhar denge, sab set!'
+        }
+      ];
+
+      // Playful Hinglish Banter Pool
+      const BANTER = {
+        scoop: [
+          'Thoda aur uthao bhaiya!',
+          'Ekdum makkhan jaisa paste hai!',
+          'Full scoop! Ab lagao line pe!',
+          'Katori se fresh maal utha liya!',
+          'Sahi jaa rahe ho guru!'
+        ],
+        empty: [
+          'Katori se grout lo bhaiya!',
+          'Trowel khaali ho gaya! Neeche bowl mein dip karo!',
+          'Hawa bhar rahe ho kya? Grout uthao!',
+          'Arre patti sookh gayi, katori mein dubao!'
+        ],
+        crack: [
+          'Crack aa gaya? Grout bhar denge!',
+          'Client ko pata bhi nahi chalega!',
+          'Marble repair ₹5000? Nahi, ₹50 ka grout!',
+          'Ye crack nahi, design feature ban gaya!'
+        ],
+        chaos: [
+          'Switchboard tedha hai? Grout bhar denge!',
+          'Client ko pata bhi nahi chalega!',
+          'Ye jugaad nahi, modern art hai!',
+          'Pipe ke side mein gap? Full grout pack karo!'
+        ],
+        neonpink: [
+          'Interior designer shock ho jayega!',
+          'Neon Pink grout?! Instagram pe viral hoga!',
+          'Barbie bathroom bana diya bhaiya!',
+          'Bold choice! Client behosh ho jayega!'
+        ],
+        gold: [
+          'Royal Gold! Ambani ji ka bathroom lag raha hai!',
+          'Sone ka grout! Bill double kar dena!'
+        ],
+        sponge: [
+          'Haan, ab sponge se tiles chamka do!',
+          'Ek number shine aa rahi hai!',
+          'Safai zaroori hai, client khush ho jayega!'
+        ],
+        messy: [
+          'Thoda tile pe lag gaya, baad mein sponge maar denge!',
+          'Koi baat nahi, sponge se saaf ho jayega!'
+        ],
+        readyToFinish: [
+          'Grout bhar diya! Ab sponge se chamkao ya Finish dabao!',
+          '95%+ bhar gaya! Chamka ke 3 star le lo!'
+        ],
+        complete3Star: [
+          'Ek number! Grout bhar diya aur tile bhi chamak gayi!',
+          'Client dekhega toh bolega — wah bhaiya, kya finishing hai!',
+          'Thekedar of the Year award pakka hai!'
+        ],
+        complete2Star: [
+          'Grout toh bhar diya! Agli baar sponge se thoda aur chamkana!',
+          'Kaam ho gaya! Thoda haze bacha hai, par chalega!'
+        ]
+      };
+
+      /* =========================================================================
+       * 2. SYNTHESIZED WEB AUDIO ENGINE (No External Sound URLs)
+       * ========================================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.lastSpreadTime = 0;
+          this.lastSpongeTime = 0;
+          this.lastDryTime = 0;
+          this.noiseBuffer = null;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+                this.createNoiseBuffer();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            // Gracefully ignore if browser blocks audio
+          }
+        }
+
+        createNoiseBuffer() {
+          if (!this.ctx) return;
+          const bufferSize = this.ctx.sampleRate * 1.0;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buffer;
+        }
+
+        // Wet squishy scoop sound when dipping into the bowl
+        playScoop() {
+          if (this
